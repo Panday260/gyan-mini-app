@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>📚 Gyan Sagar — Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap');
+
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --card:     #1c2330;
+    --accent:   #f5a623;
+    --accent2:  #e74c3c;
+    --blue:     #58a6ff;
+    --green:    #3fb950;
+    --text:     #e6edf3;
+    --muted:    #7d8590;
+    --border:   #30363d;
+    --radius:   14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Baloo 2', 'Noto Sans Devanagari', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1a1f2e 0%, #0d1117 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px 12px;
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .header-logo { font-size: 28px; }
+  .header-text h1 { font-size: 18px; font-weight: 800; color: var(--accent); letter-spacing: -0.3px; }
+  .header-text p  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 1; min-width: 80px;
+    padding: 12px 8px; text-align: center;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    color: var(--muted); border-bottom: 2px solid transparent;
+    transition: all .2s; white-space: nowrap;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Screens ── */
+  .screen { display: none; padding: 16px; animation: fadeUp .25s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Search ── */
+  .search-box {
+    display: flex; gap: 8px; margin-bottom: 16px;
+  }
+  .search-box input {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px;
+    color: var(--text); font-family: inherit; font-size: 14px;
+    outline: none; transition: border-color .2s;
+  }
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box input::placeholder { color: var(--muted); }
+  .btn {
+    background: var(--accent); color: #000; border: none;
+    border-radius: var(--radius); padding: 12px 16px;
+    font-family: inherit; font-size: 13px; font-weight: 800;
+    cursor: pointer; transition: transform .15s, opacity .15s;
+  }
+  .btn:active { transform: scale(.95); opacity: .85; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 12px;
+    transition: border-color .2s, transform .15s;
+    cursor: pointer;
+  }
+  .card:active { transform: scale(.98); border-color: var(--accent); }
+  .card-icon { font-size: 26px; flex-shrink: 0; }
+  .card-body { flex: 1; min-width: 0; }
+  .card-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-sub   { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .card-badge {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--blue); font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 20px; flex-shrink: 0;
+  }
+
+  /* ── Section titles ── */
+  .section-title {
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin: 20px 0 10px;
+  }
+  .section-title:first-child { margin-top: 0; }
+
+  /* ── Quick filters ── */
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all .2s;
+  }
+  .pill.active, .pill:active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  /* ── Quiz ── */
+  .quiz-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+  }
+  .quiz-q { font-size: 15px; font-weight: 700; line-height: 1.5; margin-bottom: 16px; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 14px;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    color: var(--text); cursor: pointer; text-align: left;
+    transition: all .2s;
+  }
+  .opt-btn:active  { transform: scale(.98); }
+  .opt-btn.correct { background: #1a3a1f; border-color: var(--green); color: var(--green); }
+  .opt-btn.wrong   { background: #3a1a1a; border-color: var(--accent2); color: var(--accent2); }
+
+  .quiz-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .score-badge {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 12px;
+    font-size: 13px; font-weight: 700;
+  }
+  .score-badge span { color: var(--accent); }
+  .expl { font-size: 12px; color: var(--muted); margin-top: 10px; padding: 8px 12px; background: var(--surface); border-radius: 8px; display: none; }
+  .expl.show { display: block; }
+
+  /* ── Battle screen ── */
+  .battle-hero {
+    background: linear-gradient(135deg, #1a2040, #2d1a40);
+    border: 1px solid #4a3f6e; border-radius: var(--radius);
+    padding: 24px; text-align: center; margin-bottom: 16px;
+  }
+  .battle-hero h2 { font-size: 22px; color: var(--accent); margin-bottom: 6px; }
+  .battle-hero p  { color: var(--muted); font-size: 13px; }
+  .vs-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; margin: 16px 0;
+  }
+  .vs-player { text-align: center; flex: 1; }
+  .vs-player .avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--card); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; margin: 0 auto 6px;
+  }
+  .vs-player .name { font-size: 12px; font-weight: 700; }
+  .vs-label { font-size: 18px; font-weight: 900; color: var(--accent2); }
+
+  /* ── Subject grid ── */
+  .subject-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .subj-btn {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 8px; text-align: center;
+    cursor: pointer; transition: all .2s; font-family: inherit;
+  }
+  .subj-btn .icon { font-size: 24px; margin-bottom: 4px; }
+  .subj-btn .label { font-size: 11px; font-weight: 700; color: var(--text); }
+  .subj-btn:active { border-color: var(--accent); background: var(--surface); }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty .icon { font-size: 40px; margin-bottom: 10px; }
+  .empty p { font-size: 13px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+    background: #2d2d2d; color: #fff; padding: 10px 20px;
+    border-radius: 20px; font-size: 13px; font-weight: 600;
+    transition: transform .3s ease; z-index: 999; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Bottom padding ── */
+  .bottom-pad { height: 20px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">📚</div>
+  <div class="header-text">
+    <h1>Gyan Sagar</h1>
+    <p>India ka #1 Study Bot</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('search')">🔍 Search</div>
+  <div class="tab" onclick="switchTab('quiz')">❓ Quiz</div>
+  <div class="tab" onclick="switchTab('battle')">⚔️ Battle</div>
+  <div class="tab" onclick="switchTab('subjects')">📘 Subjects</div>
+</div>
+
+<!-- ════════════ SEARCH SCREEN ════════════ -->
+<div class="screen active" id="screen-search">
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="JEE Physics, NEET Biology..." autocomplete="off">
+    <button class="btn" onclick="doSearch()">🔍</button>
+  </div>
+
+  <div class="pill-row" id="filterPills">
+    <div class="pill active" onclick="setFilter('all', this)">🌐 Sab</div>
+    <div class="pill" onclick="setFilter('pdf', this)">📄 PDF</div>
+    <div class="pill" onclick="setFilter('video', this)">🎥 Video</div>
+    <div class="pill" onclick="setFilter('audio', this)">🎵 Audio</div>
+  </div>
+
+  <div class="section-title">🔥 Popular Searches</div>
+  <div id="searchResults">
+    <div class="card" onclick="quickSearch('JEE Physics Notes')">
+      <div class="card-icon">📄</div>
+      <div class="card-body">
+        <div class="card-title">JEE Physics Notes</div>
+        <div class="card-sub">HC Verma · Optics · Mechanics</div>
+      </div>
+      <div class="card-badge">PDF</div>
+    </div>
+    <div class="card" onclick="quickSearch('NEET Biology')">
+      <div class="card-icon">🎥</div>
+      <div class="card-body">
+        <div class="card-title">NEET Biology Video</div>
+        <div class="card-sub">Cell Division · Genetics</div>
+      </div>
+      <div class="card-badge">Video</div>
+    </div>
+    <div class="card" onclick="quickSearch('Class 12 Math Formula')">
+      <div class="card-icon">📄</div>
+      <div class="card-body">
+        <div class="card-title">Class 12 Math Formula Sheet</div>
+        <div class="card-sub">Calculus · Algebra · Trigonometry</div>
+      </div>
+      <div class="card-badge">PDF</div>
+    </div>
+    <div class="card" onclick="quickSearch('UPSC History')">
+      <div class="card-icon">📄</div>
+      <div class="card-body">
+        <div class="card-title">UPSC History Notes</div>
+        <div class="card-sub">Ancient · Medieval · Modern India</div>
+      </div>
+      <div class="card-badge">PDF</div>
+    </div>
+  </div>
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- ════════════ QUIZ SCREEN ════════════ -->
+<div class="screen" id="screen-quiz">
+  <div class="pill-row" id="quizSubjectPills">
+    <div class="pill active" onclick="setQuizSubject('JEE', this)">JEE</div>
+    <div class="pill" onclick="setQuizSubject('NEET', this)">NEET</div>
+    <div class="pill" onclick="setQuizSubject('NDA', this)">NDA</div>
+    <div class="pill" onclick="setQuizSubject('UPSC', this)">UPSC</div>
+    <div class="pill" onclick="setQuizSubject('General', this)">General</div>
+  </div>
+
+  <div id="quizContainer">
+    <!-- Quiz question renders here -->
+  </div>
+
+  <div id="quizDone" style="display:none">
+    <div class="battle-hero">
+      <h2>🎉 Quiz Done!</h2>
+      <p id="finalScore"></p>
+      <button class="btn" style="margin-top:16px;width:100%" onclick="startQuiz()">🔄 Dobara Khelein</button>
+    </div>
+  </div>
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- ════════════ BATTLE SCREEN ════════════ -->
+<div class="screen" id="screen-battle">
+  <div class="battle-hero">
+    <h2>⚔️ Quiz Battle</h2>
+    <p>Group mein dost ko challenge karo!</p>
+    <div class="vs-row">
+      <div class="vs-player">
+        <div class="avatar">👤</div>
+        <div class="name" id="battleP1">Aap</div>
+      </div>
+      <div class="vs-label">VS</div>
+      <div class="vs-player">
+        <div class="avatar">❓</div>
+        <div class="name">Opponent</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Battle Kaise Khele?</div>
+  <div class="card" style="cursor:default">
+    <div class="card-icon">1️⃣</div>
+    <div class="card-body">
+      <div class="card-title">Group mein /battle likho</div>
+      <div class="card-sub">Subject choose karo: /battle JEE ya /battle NEET</div>
+    </div>
+  </div>
+  <div class="card" style="cursor:default">
+    <div class="card-icon">2️⃣</div>
+    <div class="card-body">
+      <div class="card-title">Dost "Join Battle!" dabaye</div>
+      <div class="card-sub">Room join hote hi battle shuru ho jaata hai</div>
+    </div>
+  </div>
+  <div class="card" style="cursor:default">
+    <div class="card-icon">3️⃣</div>
+    <div class="card-body">
+      <div class="card-title">5 quiz polls aate hain</div>
+      <div class="card-sub">Jo zyada sahi answers de — woh jeet ta! 🏆</div>
+    </div>
+  </div>
+
+  <button class="btn" style="width:100%;margin-top:8px;padding:14px;font-size:15px"
+    onclick="sendToBotAndClose('/battle')">
+    ⚔️ Group mein Battle Shuru Karo
+  </button>
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- ════════════ SUBJECTS SCREEN ════════════ -->
+<div class="screen" id="screen-subjects">
+  <div class="section-title">Exam / Subject Choose Karo</div>
+  <div class="subject-grid">
+    <div class="subj-btn" onclick="quickSearch('JEE Physics')">
+      <div class="icon">⚛️</div><div class="label">JEE</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('NEET Biology')">
+      <div class="icon">🧬</div><div class="label">NEET</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('NDA GK')">
+      <div class="icon">🪖</div><div class="label">NDA</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('UPSC History')">
+      <div class="icon">🏛️</div><div class="label">UPSC</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('Class 12 Board')">
+      <div class="icon">📚</div><div class="label">Class 12</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('Class 11')">
+      <div class="icon">📗</div><div class="label">Class 11</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('Physics notes')">
+      <div class="icon">🔭</div><div class="label">Physics</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('Chemistry notes')">
+      <div class="icon">⚗️</div><div class="label">Chemistry</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('Math formula')">
+      <div class="icon">📐</div><div class="label">Math</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('Biology notes')">
+      <div class="icon">🌿</div><div class="label">Biology</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('English grammar')">
+      <div class="icon">🔤</div><div class="label">English</div>
+    </div>
+    <div class="subj-btn" onclick="quickSearch('Hindi kavita')">
+      <div class="icon">✍️</div><div class="label">Hindi</div>
+    </div>
+  </div>
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Telegram Web App Init ─────────────────────────────────
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#0d1117');
+  tg.setBackgroundColor('#0d1117');
+  // User name set karo battle screen mein
+  if (tg.initDataUnsafe?.user?.first_name) {
+    document.getElementById('battleP1').textContent = tg.initDataUnsafe.user.first_name;
+  }
+}
+
+// ── Tab switching ─────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'quiz' && !quizStarted) startQuiz();
+}
+
+// ── Search ────────────────────────────────────────────────
+let activeFilter = 'all';
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('#filterPills .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function quickSearch(q) {
+  document.getElementById('searchInput').value = q;
+  doSearch();
+  switchTabById('search');
+}
+
+function switchTabById(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelector(`.tab[onclick*="${id}"]`).classList.add('active');
+}
+
+function doSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+  // Send query to bot via Telegram Web App
+  if (tg && tg.sendData) {
+    tg.sendData(JSON.stringify({ action: 'search', query: q, filter: activeFilter }));
+    showToast('🔍 Bot ko search bheja!');
+  } else {
+    showToast('🔍 Bot se search kar raha hoon...');
+  }
+}
+
+// Enter key on search
+document.getElementById('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+
+// ── Quiz ──────────────────────────────────────────────────
+const QUIZ_BANK = {
+  JEE: [
+    { q: "Newton ka 2nd Law?", opts: ["F = ma", "F = mv", "F = m/a", "F = m²a"], ans: 0, expl: "F = ma — Force = Mass × Acceleration" },
+    { q: "sin²θ + cos²θ = ?", opts: ["1", "0", "2", "sin2θ"], ans: 0, expl: "Pythagorean identity: hamesha 1 hota hai" },
+    { q: "Avogadro number?", opts: ["6.022×10²³", "6.022×10²²", "3.14×10²³", "6.626×10⁻³⁴"], ans: 0, expl: "6.022×10²³ mol⁻¹" },
+    { q: "Benzene formula?", opts: ["C₆H₆", "C₆H₁₂", "C₂H₄", "C₆H₁₄"], ans: 0, expl: "Benzene = C₆H₆" },
+    { q: "∫x dx = ?", opts: ["x²/2 + C", "x² + C", "2x + C", "x + C"], ans: 0, expl: "Integration power rule" },
+  ],
+  NEET: [
+    { q: "Mitochondria ko kya kaha jaata hai?", opts: ["Powerhouse of cell", "Brain of cell", "Suicide bag", "Kitchen of cell"], ans: 0, expl: "ATP produce karta hai" },
+    { q: "DNA ka full form?", opts: ["Deoxyribonucleic Acid", "Diribonucleic Acid", "Deoxyribose Acid", "None"], ans: 0, expl: "Genetic material" },
+    { q: "Haemoglobin mein kaunsa metal?", opts: ["Iron (Fe)", "Zinc", "Copper", "Magnesium"], ans: 0, expl: "Iron oxygen transport karta hai" },
+    { q: "Normal blood pressure?", opts: ["120/80 mmHg", "140/90", "100/60", "180/100"], ans: 0, expl: "Systolic/Diastolic" },
+    { q: "Insulin kahan produce?", opts: ["Pancreas", "Liver", "Kidney", "Adrenal"], ans: 0, expl: "Beta cells of Pancreas" },
+  ],
+  General: [
+    { q: "India ki capital?", opts: ["New Delhi", "Mumbai", "Kolkata", "Chennai"], ans: 0, expl: "New Delhi — raajdhani" },
+    { q: "Light ki speed?", opts: ["3×10⁸ m/s", "3×10⁶ m/s", "343 m/s", "1500 m/s"], ans: 0, expl: "Vacuum mein 3×10⁸ m/s" },
+    { q: "√144 = ?", opts: ["12", "14", "11", "13"], ans: 0, expl: "12×12 = 144" },
+    { q: "Olympic Games kitne saal baad?", opts: ["4 saal", "2 saal", "3 saal", "5 saal"], ans: 0, expl: "Summer Olympics har 4 saal" },
+  ],
+  NDA: [
+    { q: "IAF ka motto?", opts: ["Nabha Sprisham Diptam", "Jai Hind", "Vande Mataram", "Sare Jahan se Accha"], ans: 0, expl: "Touch the Sky with Glory" },
+    { q: "Tejas kya hai?", opts: ["Fighter aircraft", "Tank", "Missile", "Submarine"], ans: 0, expl: "HAL Tejas = Indigenous light combat aircraft" },
+    { q: "sin 30° = ?", opts: ["1/2", "√3/2", "1/√2", "√3"], ans: 0, expl: "Basic trigonometry value" },
+  ],
+  UPSC: [
+    { q: "India ka Constitution kab lagu hua?", opts: ["26 Jan 1950", "15 Aug 1947", "26 Nov 1949", "2 Oct 1950"], ans: 0, expl: "26 January 1950" },
+    { q: "Lok Sabha mein kitni seats?", opts: ["543", "545", "550", "250"], ans: 0, expl: "543 elected + 2 nominated" },
+    { q: "India ka sabse bada state?", opts: ["Rajasthan", "MP", "Maharashtra", "UP"], ans: 0, expl: "Area ke hisab se Rajasthan" },
+  ],
+};
+
+let currentSubject = 'JEE';
+let currentQs = [];
+let currentQIdx = 0;
+let score = 0;
+let answered = false;
+let quizStarted = false;
+
+function setQuizSubject(s, el) {
+  currentSubject = s;
+  document.querySelectorAll('#quizSubjectPills .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  startQuiz();
+}
+
+function startQuiz() {
+  quizStarted = true;
+  const bank = QUIZ_BANK[currentSubject] || QUIZ_BANK.General;
+  currentQs = [...bank].sort(() => Math.random() - .5);
+  currentQIdx = 0; score = 0;
+  document.getElementById('quizDone').style.display = 'none';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const container = document.getElementById('quizContainer');
+  if (currentQIdx >= currentQs.length) {
+    container.innerHTML = '';
+    document.getElementById('quizDone').style.display = 'block';
+    document.getElementById('finalScore').textContent =
+      `Tumne ${score}/${currentQs.length} sahi kiye! ${score >= currentQs.length*.7 ? '🏆 Bahut accha!' : '💪 Mehnat karo!'}`;
+    return;
+  }
+  const q = currentQs[currentQIdx];
+  answered = false;
+  container.innerHTML = `
+    <div class="quiz-card">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:8px">
+        Q ${currentQIdx+1}/${currentQs.length} — ${currentSubject}
+        &nbsp;|&nbsp; Score: <span style="color:var(--accent)">${score}</span>
+      </div>
+      <div class="quiz-q">${q.q}</div>
+      <div class="quiz-opts">
+        ${q.opts.map((o,i) => `<button class="opt-btn" onclick="checkAns(${i})">${o}</button>`).join('')}
+      </div>
+      <div class="expl" id="expl">${q.expl}</div>
+      <div class="quiz-footer">
+        <div class="score-badge">Score: <span>${score}</span></div>
+        <button class="btn" onclick="nextQ()" id="nextBtn" style="display:none">Agla ▶</button>
+      </div>
+    </div>`;
+}
+
+function checkAns(i) {
+  if (answered) return;
+  answered = true;
+  const q = currentQs[currentQIdx];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns[q.ans].classList.add('correct');
+  if (i !== q.ans) btns[i].classList.add('wrong');
+  else score++;
+  document.getElementById('expl').classList.add('show');
+  document.getElementById('nextBtn').style.display = 'block';
+  btns.forEach(b => b.disabled = true);
+}
+
+function nextQ() {
+  currentQIdx++;
+  renderQuestion();
+}
+
+// ── Battle ────────────────────────────────────────────────
+function sendToBotAndClose(cmd) {
+  if (tg && tg.sendData) {
+    tg.sendData(JSON.stringify({ action: 'bot_command', command: cmd }));
+    showToast('Group mein command bheja!');
+    setTimeout(() => tg.close(), 1500);
+  } else {
+    showToast('Group mein /battle type karo!');
+  }
+}
+
+// ── Toast ─────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Init quiz ─────────────────────────────────────────────
+startQuiz();
+</script>
+</body>
+</html>
